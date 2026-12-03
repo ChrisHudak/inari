@@ -104,21 +104,37 @@ function syncStartDate(accounts, lastSynced, today, backfillDays) {
 }
 
 // On or after the 1st, record last month's closing balances once.
-function planSnapshot(accounts, balancesRows, today) {
+// Last month's closing balance for every account that doesn't have one yet.
+// Normally that's all of them on the first sync of a month. An account that
+// arrives later (matched during setup, or added by hand) gets its month-end
+// estimated: today's balance with the transactions since month-end taken
+// back out. `ledger` only needs Date, Account and Amount.
+function planSnapshot(accounts, balancesRows, today, ledger) {
   var month = addMonths(monthOf(today), -1);
-  var has = balancesRows.some(function (r) { return String(r.Month) === month; });
-  if (has) return [];
+  var end = lastDayOfMonth(month);
+  var logged = {};
+  balancesRows.forEach(function (r) { if (String(r.Month) === month) logged[r.Account] = true; });
   var rows = [];
   accounts.forEach(function (r) {
-    if (!r.Account || r.Sync === 'Ignore' || r.Sync === 'Pending review') return;
+    if (!r.Account || logged[r.Account] || r.Sync === 'Ignore' || r.Sync === 'Pending review') return;
     var bal = Number(r.Balance);
     if (r.Balance === '' || isNaN(bal)) return;
     var side = isDebtKind(r.Kind) ? 'Debt' : isAssetKind(r.Kind) ? 'Asset' : '';
     if (!side) return;
-    rows.push({
-      Month: month, 'As of': lastDayOfMonth(month), Account: r.Account, Kind: r.Kind, Side: side,
-      Balance: round2(bal), Source: r['SimpleFIN ID'] && r.Sync !== 'Manual' ? 'Bank feed' : 'Manual',
-    });
+    var feed = r['SimpleFIN ID'] && r.Sync !== 'Manual';
+    var source = feed ? 'Bank feed' : 'Manual';
+    var asOf = String(r['Balance date'] || '');
+    if (feed && asOf > end && r.Sync === 'Transactions' && ledger) {
+      // Undo what posted after month-end. Debts are stored as amounts owed,
+      // so a charge (negative) after month-end means less was owed then.
+      var since = 0;
+      ledger.forEach(function (t) { if (t.Account === r.Account && String(t.Date) > end) since += Number(t.Amount) || 0; });
+      bal = side === 'Debt' ? bal + since : bal - since;
+      source = 'Estimated from bank feed';
+    } else if (feed && asOf > end) {
+      source = 'Bank feed, as of ' + asOf;
+    }
+    rows.push({ Month: month, 'As of': end, Account: r.Account, Kind: r.Kind, Side: side, Balance: round2(bal), Source: source });
   });
   return rows;
 }
@@ -152,7 +168,7 @@ function runSync(opts) {
     plan.syncedIds.forEach(function (id) { lastSynced[id] = today; });
     props.setProperty('last_synced', JSON.stringify(lastSynced));
 
-    var snap = planSnapshot(readTable(TABS.accounts), readTable(TABS.balances), today);
+    var snap = planSnapshot(readTable(TABS.accounts), readTable(TABS.balances), today, readTable(TABS.ledger));
     if (snap.length) appendObjects(TABS.balances, snap);
 
     var summary = plan.ledgerRows.length + ' new transactions, ' + plan.needsSorting + ' need sorting' +

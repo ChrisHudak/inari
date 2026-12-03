@@ -109,7 +109,10 @@ test('full household flow', () => {
   assert.match(String(pnl.get(3, 4)), /^\d{4}-\d{2}$/);
   assert.match(String(pnl.get(5, 4)), /^=SUMIFS\(Ledger!\$F:\$F,Ledger!\$A:\$A,">="&IF\(ISNUMBER\(D\$3\),DATE\(YEAR\(D\$3\),MONTH\(D\$3\),1\),DATEVALUE\(D\$3&"-01"\)\)/);
   assert.match(String(sheet('Month view').get(4, 2)), /IF\(ISNUMBER\(\$B\$2\)/, 'the month picker works whether Sheets stores text or a date');
-  assert.ok(pnl.getMaxColumns() >= 27 || I.viewMonths().length + 3 <= 26, 'P&L grid grows for 24 months');
+  const shown = I.trimToData(I.viewMonths(), I.readTable('Ledger'));
+  assert.ok(shown.length < I.viewMonths().length, 'months before the first transaction are dropped');
+  assert.ok(shown[0] <= I.readTable('Ledger').map((x) => x.Month).sort()[0], 'first ledger month still shown');
+  assert.ok(pnl.getMaxColumns() >= shown.length + 2, 'P&L grid fits the months shown');
   assert.match(String(sheet('Balance Sheet').get(3, 3)), /^\d{4}-\d{2}$/);
   assert.match(String(sheet('Month view').get(2, 2)), /^\d{4}-\d{2}$/);
 

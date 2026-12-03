@@ -49,7 +49,7 @@ The script rebuilds these. If they look wrong, the fix is in the data tabs; the 
 
 **Bills**: `Bill | Amount | Frequency | Due day | Next due | Account | Notes`. Fixed bills that aren't a debt account: rent, insurance, utilities, subscriptions worth tracking. `Frequency` is Monthly (uses `Due day`), Quarterly or Yearly (uses `Next due`). Feeds the weekly "coming up" list and low-balance alerts.
 
-**Goals**: `Goal | Type | Target amount | Target date | Account | Start date | Starting amount | Priority | Monthly needed | Current | Progress | Status | Notes`.
+**Goals**: `Goal | Type | Target amount | Target date | Account | Start date | Starting amount | Priority | Monthly needed | Current | Progress | Status | Notes`. Account can be one account name, several separated by commas, or a group: `All credit cards`, `All loans`, `All debts`, `All savings`. Inari adds up their balances (ignored and pending accounts don't count). Use a group for goals like "pay off our credit cards".
 - `Type`: Debt payoff, Emergency fund, Retirement, Savings, Other.
 - You fill Goal through Priority and Notes. The script fills Monthly needed, Current, Progress and Status.
 - Link an `Account` when one holds the money or the debt. Otherwise leave it blank and keep `Current` updated by hand.

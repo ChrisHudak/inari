@@ -95,7 +95,7 @@ function sendAlerts(alerts) {
 // Inari: household finance kit. Shared constants and the sheet layout.
 // Every file in this folder shares one global scope in Apps Script.
 
-var INARI_VERSION = '0.2.3';
+var INARI_VERSION = '0.2.4';
 
 var TABS = {
   ledger: 'Ledger',
@@ -194,11 +194,38 @@ function monthsBetween(fromYmd, toYmd) {
   return n;
 }
 
+// The Account cell can name one account, several separated by commas, or a
+// group: "All credit cards", "All loans", "All debts", "All savings".
+// Returns the summed balance, or null when nothing it names has a balance.
+var GOAL_GROUPS = {
+  'all credit cards': function (k) { return k === 'Credit card'; },
+  'all loans': function (k) { return isDebtKind(k) && k !== 'Credit card'; },
+  'all debts': function (k) { return isDebtKind(k); },
+  'all savings': function (k) { return k === 'Savings'; },
+};
+
+function goalAccountBalance(spec, accountsByName) {
+  var key = String(spec || '').trim().toLowerCase();
+  if (!key) return null;
+  var picked = [];
+  if (GOAL_GROUPS[key]) {
+    Object.keys(accountsByName).forEach(function (n) {
+      var a = accountsByName[n];
+      if (a.Sync !== 'Ignore' && a.Sync !== 'Pending review' && GOAL_GROUPS[key](a.Kind)) picked.push(a);
+    });
+  } else {
+    String(spec).split(',').forEach(function (n) { var a = accountsByName[n.trim()]; if (a) picked.push(a); });
+  }
+  var total = 0, any = false;
+  picked.forEach(function (a) { if (a.Balance !== '' && !isNaN(Number(a.Balance))) { total += Number(a.Balance); any = true; } });
+  return any ? total : null;
+}
+
 function computeGoal(goal, accountsByName, today) {
   var type = goal.Type || 'Savings';
   var isDebt = type === 'Debt payoff';
-  var acct = goal.Account ? accountsByName[goal.Account] : null;
-  var current = acct && acct.Balance !== '' ? Number(acct.Balance) : (goal.Current === '' ? NaN : Number(goal.Current));
+  var linked = goal.Account ? goalAccountBalance(goal.Account, accountsByName) : null;
+  var current = linked !== null ? linked : (goal.Current === '' || goal.Current === undefined ? NaN : Number(goal.Current));
   var target = isDebt ? 0 : Number(goal['Target amount']);
   var start = goal['Starting amount'] === '' ? NaN : Number(goal['Starting amount']);
   var out = { current: isNaN(current) ? '' : round2(current), progress: '', monthlyNeeded: '', status: '' };
@@ -1331,21 +1358,37 @@ function syncStartDate(accounts, lastSynced, today, backfillDays) {
 }
 
 // On or after the 1st, record last month's closing balances once.
-function planSnapshot(accounts, balancesRows, today) {
+// Last month's closing balance for every account that doesn't have one yet.
+// Normally that's all of them on the first sync of a month. An account that
+// arrives later (matched during setup, or added by hand) gets its month-end
+// estimated: today's balance with the transactions since month-end taken
+// back out. `ledger` only needs Date, Account and Amount.
+function planSnapshot(accounts, balancesRows, today, ledger) {
   var month = addMonths(monthOf(today), -1);
-  var has = balancesRows.some(function (r) { return String(r.Month) === month; });
-  if (has) return [];
+  var end = lastDayOfMonth(month);
+  var logged = {};
+  balancesRows.forEach(function (r) { if (String(r.Month) === month) logged[r.Account] = true; });
   var rows = [];
   accounts.forEach(function (r) {
-    if (!r.Account || r.Sync === 'Ignore' || r.Sync === 'Pending review') return;
+    if (!r.Account || logged[r.Account] || r.Sync === 'Ignore' || r.Sync === 'Pending review') return;
     var bal = Number(r.Balance);
     if (r.Balance === '' || isNaN(bal)) return;
     var side = isDebtKind(r.Kind) ? 'Debt' : isAssetKind(r.Kind) ? 'Asset' : '';
     if (!side) return;
-    rows.push({
-      Month: month, 'As of': lastDayOfMonth(month), Account: r.Account, Kind: r.Kind, Side: side,
-      Balance: round2(bal), Source: r['SimpleFIN ID'] && r.Sync !== 'Manual' ? 'Bank feed' : 'Manual',
-    });
+    var feed = r['SimpleFIN ID'] && r.Sync !== 'Manual';
+    var source = feed ? 'Bank feed' : 'Manual';
+    var asOf = String(r['Balance date'] || '');
+    if (feed && asOf > end && r.Sync === 'Transactions' && ledger) {
+      // Undo what posted after month-end. Debts are stored as amounts owed,
+      // so a charge (negative) after month-end means less was owed then.
+      var since = 0;
+      ledger.forEach(function (t) { if (t.Account === r.Account && String(t.Date) > end) since += Number(t.Amount) || 0; });
+      bal = side === 'Debt' ? bal + since : bal - since;
+      source = 'Estimated from bank feed';
+    } else if (feed && asOf > end) {
+      source = 'Bank feed, as of ' + asOf;
+    }
+    rows.push({ Month: month, 'As of': end, Account: r.Account, Kind: r.Kind, Side: side, Balance: round2(bal), Source: source });
   });
   return rows;
 }
@@ -1379,7 +1422,7 @@ function runSync(opts) {
     plan.syncedIds.forEach(function (id) { lastSynced[id] = today; });
     props.setProperty('last_synced', JSON.stringify(lastSynced));
 
-    var snap = planSnapshot(readTable(TABS.accounts), readTable(TABS.balances), today);
+    var snap = planSnapshot(readTable(TABS.accounts), readTable(TABS.balances), today, readTable(TABS.ledger));
     if (snap.length) appendObjects(TABS.balances, snap);
 
     var summary = plan.ledgerRows.length + ' new transactions, ' + plan.needsSorting + ' need sorting' +
@@ -1515,7 +1558,8 @@ function cleanMerchant(desc) {
     .replace(/\b(PURCHASE AUTHORIZED ON|RECURRING PAYMENT AUTHORIZED ON|POS PURCHASE|DEBIT CARD PURCHASE|PURCHASE|AUTHO\w*)\b/g, ' ')
     .replace(/\b\d{2}\/\d{2}(\/\d{2,4})?\b/g, ' ')
     .trim()
-    .replace(/^(INTL ON|SQ \*|TST\* ?|SP |PY \*|CK\*|IN \*|PP\*|PAYPAL \*|DD \*|SQU\*)\s*/, '')
+    .replace(/^(RECURRING PAYMENT|RECURRING|SEQ|INTL ON|SQ \*|TST\* ?|SP |PY \*|CK\*|IN \*|PP\*|PAYPAL \*|DD \*|SQU\*)\s+/, '')
+    .replace(/^(SQ \*|TST\* ?|SP |PY \*|CK\*|IN \*|PP\*|PAYPAL \*|DD \*|SQU\*)\s*/, '')
     .replace(/\b[A-Z0-9]*\d[A-Z0-9]{5,}\b/g, ' ')
     .replace(/#\s*\d+/g, ' ')
     .replace(/\s+/g, ' ')
@@ -1567,6 +1611,16 @@ function rebuildViews() {
   rebuildMonthView();
 }
 
+// Drops leading months before the Ledger's first transaction, so a new
+// household doesn't see a year of empty columns.
+function trimToData(months, ledger) {
+  var first = '';
+  ledger.forEach(function (r) { var m = String(r.Month || ''); if (m && (!first || m < first)) first = m; });
+  if (!first) return months.slice(-1);
+  var out = months.filter(function (m) { return m >= first; });
+  return out.length ? out : months.slice(-1);
+}
+
 function viewMonths() {
   var tz = sheetTz();
   var cur = formatYmd(new Date(), tz).slice(0, 7);
@@ -1595,6 +1649,7 @@ function pnlLayout(categories) {
   var income = categories.filter(function (c) { return c.Group === 'Income'; });
   var rows = [{ kind: 'section', label: 'INCOME' }];
   income.forEach(function (c) { rows.push({ kind: 'income', group: 'Income', category: c.Category, plan: c['Monthly plan'] }); });
+  rows.push({ kind: 'income-uncategorized', label: 'Income not sorted yet' });
   rows.push({ kind: 'total-income', label: 'Total income' });
   rows.push({ kind: 'section', label: 'SPENDING' });
   GROUPS.filter(function (g) { return g !== 'Income'; }).forEach(function (g) {
@@ -1611,7 +1666,7 @@ function pnlLayout(categories) {
 }
 
 function rebuildPnl() {
-  var months = viewMonths();
+  var months = trimToData(viewMonths(), readTable(TABS.ledger));
   var cats = readTable(TABS.categories).filter(function (c) { return c.Group && c.Category; });
   var layout = pnlLayout(cats);
   var sh = resetView(TABS.pnl, layout.length + 10, months.length + 3);
@@ -1634,8 +1689,11 @@ function rebuildPnl() {
         case 'expense': return '=-SUMIFS(Ledger!$F:$F,' + ledgerMonth(M) + ',Ledger!$G:$G,$A' + r + ',Ledger!$H:$H,$B' + r + ',Ledger!$I:$I,"Expense")';
         case 'group-total': return '=SUM(' + col + (r - row.count) + ':' + col + (r - 1) + ')';
         case 'uncategorized': return '=-SUMIFS(Ledger!$F:$F,' + ledgerMonth(M) + ',Ledger!$H:$H,"",Ledger!$I:$I,"Expense")';
-        case 'total-income': return '=' + (incomeRows.length ? incomeRows.map(function (x) { return col + x; }).join('+') : '0');
-        case 'total-spending': return '=' + groupTotalRows.concat([uncatRow]).map(function (x) { return col + x; }).join('+');
+        case 'income-uncategorized': return '=SUMIFS(Ledger!$F:$F,' + ledgerMonth(M) + ',Ledger!$H:$H,"",Ledger!$I:$I,"Income")';
+        // Totals come straight from the Ledger, so they match it even if a
+        // category is missing from the Categories tab.
+        case 'total-income': return '=SUMIFS(Ledger!$F:$F,' + ledgerMonth(M) + ',Ledger!$I:$I,"Income")';
+        case 'total-spending': return '=-SUMIFS(Ledger!$F:$F,' + ledgerMonth(M) + ',Ledger!$I:$I,"Expense")';
         case 'net': return '=' + col + totalIncomeRow + '-' + col + totalSpendRow;
         case 'rate': return '=IF(' + col + totalIncomeRow + '=0,"",' + col + netRow + '/' + col + totalIncomeRow + ')';
         default: return '';
@@ -1713,7 +1771,7 @@ function rebuildBalanceSheet() {
 }
 
 function rebuildMonthView() {
-  var months = viewMonths();
+  var months = trimToData(viewMonths(), readTable(TABS.ledger));
   var sh = resetView(TABS.monthView, 60, 6);
   var cur = months[months.length - 1];
   sh.getRange(1, 1).setValue('Month view').setFontWeight('bold').setFontSize(14);
@@ -1805,6 +1863,7 @@ var MENU_HANDLERS = {
   formatDataTabs: formatDataTabs,
   formatYmd: formatYmd,
   getSetting: getSetting,
+  goalAccountBalance: goalAccountBalance,
   guessKind: guessKind,
   headersOf: headersOf,
   htmlTable: htmlTable,
@@ -1883,6 +1942,7 @@ var MENU_HANDLERS = {
   tab: tab,
   toCell: toCell,
   toYmd: toYmd,
+  trimToData: trimToData,
   upcomingPayments: upcomingPayments,
   updateRow: updateRow,
   viewMonths: viewMonths,

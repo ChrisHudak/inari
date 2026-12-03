@@ -29,6 +29,16 @@ function rebuildViews() {
   rebuildMonthView();
 }
 
+// Drops leading months before the Ledger's first transaction, so a new
+// household doesn't see a year of empty columns.
+function trimToData(months, ledger) {
+  var first = '';
+  ledger.forEach(function (r) { var m = String(r.Month || ''); if (m && (!first || m < first)) first = m; });
+  if (!first) return months.slice(-1);
+  var out = months.filter(function (m) { return m >= first; });
+  return out.length ? out : months.slice(-1);
+}
+
 function viewMonths() {
   var tz = sheetTz();
   var cur = formatYmd(new Date(), tz).slice(0, 7);
@@ -57,6 +67,7 @@ function pnlLayout(categories) {
   var income = categories.filter(function (c) { return c.Group === 'Income'; });
   var rows = [{ kind: 'section', label: 'INCOME' }];
   income.forEach(function (c) { rows.push({ kind: 'income', group: 'Income', category: c.Category, plan: c['Monthly plan'] }); });
+  rows.push({ kind: 'income-uncategorized', label: 'Income not sorted yet' });
   rows.push({ kind: 'total-income', label: 'Total income' });
   rows.push({ kind: 'section', label: 'SPENDING' });
   GROUPS.filter(function (g) { return g !== 'Income'; }).forEach(function (g) {
@@ -73,7 +84,7 @@ function pnlLayout(categories) {
 }
 
 function rebuildPnl() {
-  var months = viewMonths();
+  var months = trimToData(viewMonths(), readTable(TABS.ledger));
   var cats = readTable(TABS.categories).filter(function (c) { return c.Group && c.Category; });
   var layout = pnlLayout(cats);
   var sh = resetView(TABS.pnl, layout.length + 10, months.length + 3);
@@ -96,8 +107,11 @@ function rebuildPnl() {
         case 'expense': return '=-SUMIFS(Ledger!$F:$F,' + ledgerMonth(M) + ',Ledger!$G:$G,$A' + r + ',Ledger!$H:$H,$B' + r + ',Ledger!$I:$I,"Expense")';
         case 'group-total': return '=SUM(' + col + (r - row.count) + ':' + col + (r - 1) + ')';
         case 'uncategorized': return '=-SUMIFS(Ledger!$F:$F,' + ledgerMonth(M) + ',Ledger!$H:$H,"",Ledger!$I:$I,"Expense")';
-        case 'total-income': return '=' + (incomeRows.length ? incomeRows.map(function (x) { return col + x; }).join('+') : '0');
-        case 'total-spending': return '=' + groupTotalRows.concat([uncatRow]).map(function (x) { return col + x; }).join('+');
+        case 'income-uncategorized': return '=SUMIFS(Ledger!$F:$F,' + ledgerMonth(M) + ',Ledger!$H:$H,"",Ledger!$I:$I,"Income")';
+        // Totals come straight from the Ledger, so they match it even if a
+        // category is missing from the Categories tab.
+        case 'total-income': return '=SUMIFS(Ledger!$F:$F,' + ledgerMonth(M) + ',Ledger!$I:$I,"Income")';
+        case 'total-spending': return '=-SUMIFS(Ledger!$F:$F,' + ledgerMonth(M) + ',Ledger!$I:$I,"Expense")';
         case 'net': return '=' + col + totalIncomeRow + '-' + col + totalSpendRow;
         case 'rate': return '=IF(' + col + totalIncomeRow + '=0,"",' + col + netRow + '/' + col + totalIncomeRow + ')';
         default: return '';
@@ -175,7 +189,7 @@ function rebuildBalanceSheet() {
 }
 
 function rebuildMonthView() {
-  var months = viewMonths();
+  var months = trimToData(viewMonths(), readTable(TABS.ledger));
   var sh = resetView(TABS.monthView, 60, 6);
   var cur = months[months.length - 1];
   sh.getRange(1, 1).setValue('Month view').setFontWeight('bold').setFontSize(14);

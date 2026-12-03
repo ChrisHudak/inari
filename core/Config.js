@@ -1,7 +1,7 @@
 // Inari: household finance kit. Shared constants and the sheet layout.
 // Every file in this folder shares one global scope in Apps Script.
 
-var INARI_VERSION = '0.2.3';
+var INARI_VERSION = '0.2.4';
 
 var TABS = {
   ledger: 'Ledger',

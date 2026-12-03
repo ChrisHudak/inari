@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.4
+
+- The P&L counts income Claude hasn't sorted yet (a new "Income not sorted yet" row), so total income matches your accounts.
+- The P&L and Month view start at your first transaction instead of showing empty months.
+- The Balance Sheet gets last month's closing balance for every account, including ones matched after the month ended. Those are estimated from today's balance and the transactions since, and marked "Estimated from bank feed".
+- A goal can track several accounts: put `All credit cards`, `All loans`, `All debts`, `All savings`, or names separated by commas in its Account cell.
+- Merchant names drop bank prefixes like "RECURRING PAYMENT" and "SEQ".
+
 ## 0.2.3
 
 - Fixed: picking a month in the Month view dropdown showed $0 everywhere. Google Sheets turns the picked month into a date, and Inari now reads either.

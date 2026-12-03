@@ -10,6 +10,8 @@ test('cleanMerchant strips bank noise', () => {
   assert.equal(I.cleanMerchant('PURCHASE AUTHORIZED ON 10/09 SQ *BLUE BOTTLE 8473629 OAKLAND CA'), 'BLUE BOTTLE OAKLAND CA');
   assert.equal(I.cleanMerchant('TST* PIZZERIA LOCALE #123'), 'PIZZERIA LOCALE');
   assert.equal(I.cleanMerchant(''), '');
+  assert.equal(I.cleanMerchant('RECURRING PAYMENT THISTLE CO'), 'THISTLE CO');
+  assert.equal(I.cleanMerchant('SEQ AMWINS GROUP'), 'AMWINS GROUP');
 });
 
 test('categorizeTxn: household rule beats built-ins, longest match wins', () => {
@@ -142,7 +144,32 @@ test('planSnapshot records last month once', () => {
   assert.deepEqual(rows.map((r) => [r.Month, r['As of'], r.Side, r.Source]), [
     ['2026-11', '2026-11-30', 'Asset', 'Bank feed'], ['2026-11', '2026-11-30', 'Asset', 'Manual'], ['2026-11', '2026-11-30', 'Debt', 'Bank feed'],
   ]);
-  assert.equal(I.planSnapshot(accounts, [{ Month: '2026-11' }], '2026-12-15').length, 0);
+  // Accounts already logged for the month are left alone; one that arrives
+  // later still gets its row.
+  assert.equal(I.planSnapshot(accounts, rows, '2026-12-15').length, 0);
+  assert.deepEqual(plain(I.planSnapshot(accounts, rows.filter((r) => r.Account !== 'House'), '2026-12-15')).map((r) => r.Account), ['House']);
+});
+
+test('planSnapshot estimates month-end for accounts matched after the month closed', () => {
+  const I = load();
+  const accounts = [
+    { Account: 'Checking', Kind: 'Checking', Sync: 'Transactions', Balance: 1000, 'Balance date': '2026-12-03', 'SimpleFIN ID': 'A' },
+    { Account: 'Card', Kind: 'Credit card', Sync: 'Transactions', Balance: 300, 'Balance date': '2026-12-03', 'SimpleFIN ID': 'C' },
+    { Account: 'Loan', Kind: 'Loan', Sync: 'Balance only', Balance: 9000, 'Balance date': '2026-12-03', 'SimpleFIN ID': 'L' },
+  ];
+  const ledger = [
+    { Account: 'Checking', Date: '2026-12-01', Amount: 2000 },
+    { Account: 'Checking', Date: '2026-12-02', Amount: -500 },
+    { Account: 'Checking', Date: '2026-11-29', Amount: -77 },
+    { Account: 'Card', Date: '2026-12-02', Amount: -100 },
+  ];
+  const rows = plain(I.planSnapshot(accounts, [{ Month: '2026-11', Account: 'House' }], '2026-12-03', ledger));
+  const by = Object.fromEntries(rows.map((r) => [r.Account, r]));
+  assert.equal(by.Checking.Balance, -500, '1000 now, minus the +1500 net that posted in December');
+  assert.equal(by.Card.Balance, 200, 'owed 300 now, 100 of it charged in December');
+  assert.equal(by.Card.Source, 'Estimated from bank feed');
+  assert.equal(by.Loan.Balance, 9000);
+  assert.match(by.Loan.Source, /as of 2026-12-03/);
 });
 
 test('P&L layout has income, group totals and the bottom lines', () => {
@@ -150,6 +177,8 @@ test('P&L layout has income, group totals and the bottom lines', () => {
   const cats = I.DEFAULT_CATEGORIES.map((c) => ({ Group: c[0], Category: c[1], 'Monthly plan': '' }));
   const rows = plain(I.pnlLayout(cats));
   assert.equal(rows.filter((r) => r.kind === 'group-total').length, 11);
+  const kinds = rows.map((r) => r.kind);
+  assert.equal(kinds.indexOf('income-uncategorized'), kinds.indexOf('total-income') - 1, 'unsorted income still counts in total income');
   assert.deepEqual(rows.slice(-4).map((r) => r.kind), ['uncategorized', 'total-spending', 'net', 'rate']);
 });
 
@@ -254,6 +283,25 @@ test('computeGoal: savings on track, debt behind, done, missing info', () => {
   assert.match(d.status, /^Behind by/);
   assert.equal(I.computeGoal({ Goal: 'X', Type: 'Savings', 'Target amount': 100, Current: 150 }, {}, '2026-12-03').status, 'Done');
   assert.equal(I.computeGoal({ Goal: 'X', Type: 'Savings', 'Target amount': 100, Current: 10 }, {}, '2026-12-03').status, 'Set a target date');
+});
+
+test('computeGoal: one goal can track several accounts', () => {
+  const I = load();
+  const accts = {
+    Visa: { Kind: 'Credit card', Sync: 'Transactions', Balance: 1000 },
+    Amex: { Kind: 'Credit card', Sync: 'Transactions', Balance: 500 },
+    Old: { Kind: 'Credit card', Sync: 'Ignore', Balance: 9999 },
+    Truck: { Kind: 'Loan', Sync: 'Balance only', Balance: 14000 },
+    HYSA: { Kind: 'Savings', Sync: 'Transactions', Balance: 3000 },
+  };
+  const g = (Account) => plain(I.computeGoal({ Goal: 'G', Type: 'Debt payoff', Account, 'Starting amount': 3000, 'Target date': '2027-12-01' }, accts, '2026-12-03'));
+  assert.equal(g('All credit cards').current, 1500);
+  assert.equal(g('all credit cards').progress, 0.5);
+  assert.equal(g('All debts').current, 15500);
+  assert.equal(g('All loans').current, 14000);
+  assert.equal(g('Visa, Truck').current, 15000);
+  assert.equal(g('Nope').status, 'Account not found');
+  assert.equal(plain(I.computeGoal({ Goal: 'S', Type: 'Savings', Account: 'All savings', 'Target amount': 6000 }, accts, '2026-12-03')).progress, 0.5);
 });
 
 test('computeAlerts: low balance, promo, feed errors, stale, new recurring', () => {

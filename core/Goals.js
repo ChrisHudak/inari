@@ -7,11 +7,38 @@ function monthsBetween(fromYmd, toYmd) {
   return n;
 }
 
+// The Account cell can name one account, several separated by commas, or a
+// group: "All credit cards", "All loans", "All debts", "All savings".
+// Returns the summed balance, or null when nothing it names has a balance.
+var GOAL_GROUPS = {
+  'all credit cards': function (k) { return k === 'Credit card'; },
+  'all loans': function (k) { return isDebtKind(k) && k !== 'Credit card'; },
+  'all debts': function (k) { return isDebtKind(k); },
+  'all savings': function (k) { return k === 'Savings'; },
+};
+
+function goalAccountBalance(spec, accountsByName) {
+  var key = String(spec || '').trim().toLowerCase();
+  if (!key) return null;
+  var picked = [];
+  if (GOAL_GROUPS[key]) {
+    Object.keys(accountsByName).forEach(function (n) {
+      var a = accountsByName[n];
+      if (a.Sync !== 'Ignore' && a.Sync !== 'Pending review' && GOAL_GROUPS[key](a.Kind)) picked.push(a);
+    });
+  } else {
+    String(spec).split(',').forEach(function (n) { var a = accountsByName[n.trim()]; if (a) picked.push(a); });
+  }
+  var total = 0, any = false;
+  picked.forEach(function (a) { if (a.Balance !== '' && !isNaN(Number(a.Balance))) { total += Number(a.Balance); any = true; } });
+  return any ? total : null;
+}
+
 function computeGoal(goal, accountsByName, today) {
   var type = goal.Type || 'Savings';
   var isDebt = type === 'Debt payoff';
-  var acct = goal.Account ? accountsByName[goal.Account] : null;
-  var current = acct && acct.Balance !== '' ? Number(acct.Balance) : (goal.Current === '' ? NaN : Number(goal.Current));
+  var linked = goal.Account ? goalAccountBalance(goal.Account, accountsByName) : null;
+  var current = linked !== null ? linked : (goal.Current === '' || goal.Current === undefined ? NaN : Number(goal.Current));
   var target = isDebt ? 0 : Number(goal['Target amount']);
   var start = goal['Starting amount'] === '' ? NaN : Number(goal['Starting amount']);
   var out = { current: isNaN(current) ? '' : round2(current), progress: '', monthlyNeeded: '', status: '' };
