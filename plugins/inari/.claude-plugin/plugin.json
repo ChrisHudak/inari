@@ -1,0 +1,16 @@
+{
+  "name": "inari",
+  "version": "0.1.0",
+  "description": "Household finance assistant: sets up your Inari Google Sheet, sorts transactions, explains your spending and plans goals with you. Your bank feed and reports run inside your own sheet.",
+  "author": {
+    "name": "ChrisHudak"
+  },
+  "homepage": "https://github.com/ChrisHudak/inari",
+  "keywords": [
+    "budget",
+    "personal finance",
+    "household",
+    "net worth",
+    "goals"
+  ]
+}

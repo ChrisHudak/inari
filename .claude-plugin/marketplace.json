@@ -1,0 +1,14 @@
+{
+  "name": "inari",
+  "owner": {
+    "name": "ChrisHudak"
+  },
+  "plugins": [
+    {
+      "name": "inari",
+      "source": "./plugins/inari",
+      "description": "Household finance assistant built around your own Inari Google Sheet.",
+      "version": "0.1.0"
+    }
+  ]
+}
