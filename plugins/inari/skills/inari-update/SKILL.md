@@ -5,7 +5,7 @@ description: Walk a household through updating the Inari script inside their Goo
 
 # Updating Inari
 
-This plugin's release version: **0.2.2**. Updates to this plugin itself arrive automatically if the user turned on "Sync automatically" for the Inari marketplace. This skill covers the other half: the script inside their sheet, which only they can update, with one click.
+This plugin's release version: **0.2.3**. Updates to this plugin itself arrive automatically if the user turned on "Sync automatically" for the Inari marketplace. This skill covers the other half: the script inside their sheet, which only they can update, with one click.
 
 How it works: the sheet's script is a small shell that never changes. The Inari code itself lives in the hidden `_inari_code` tab, and **Inari > Update Inari…** downloads the newer release from GitHub, checks its fingerprint, switches to it and runs a check. No Google setting or API is involved.
 

@@ -1,8 +1,8 @@
 {
-  "version": "0.2.2",
-  "tag": "v0.2.2",
-  "notes": "- Claude can sort your new charges every morning on its own, even with your computer off: setup Part 2 helps you create a daily scheduled task in the Claude app. It sorts as best it can, learns each new merchant, and never changes a choice you made.\n- Sunday's email has a \"Sorted for you this week\" section. If something's wrong, tell Claude (\"Inari, Chewy should be Pets\") and it fixes the rule and every charge it sorted.",
+  "version": "0.2.3",
+  "tag": "v0.2.3",
+  "notes": "- Fixed: picking a month in the Month view dropdown showed $0 everywhere. Google Sheets turns the picked month into a date, and Inari now reads either.",
   "bundle": "release/core.js",
-  "sha256": "27fe7905583b5ac04f2bb68df65cd9a08e9a87d06ace9ccb6f2217f9dee2189d",
+  "sha256": "fb6d8e061852e358deb8d9d1e772d58f9851ba4e12890b2263d7f3c5da6ce310",
   "minShell": 1
 }

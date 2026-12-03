@@ -95,7 +95,7 @@ function sendAlerts(alerts) {
 // Inari: household finance kit. Shared constants and the sheet layout.
 // Every file in this folder shares one global scope in Apps Script.
 
-var INARI_VERSION = '0.2.2';
+var INARI_VERSION = '0.2.3';
 
 var TABS = {
   ledger: 'Ledger',
@@ -1548,7 +1548,12 @@ var MONEY_FMT = '$#,##0;-$#,##0';
 
 // Month headers are text ("2026-12"). Formulas match on real dates, never on
 // that text, so a criterion can't be misread as a date.
-function monthStart(ref) { return 'DATEVALUE(' + ref + '&"-01")'; }
+// First day of the month in a month cell. Inari writes months as text
+// ("2026-11"), but picking one from the Month view dropdown makes Sheets
+// store a date, so accept both.
+function monthStart(ref) {
+  return 'IF(ISNUMBER(' + ref + '),DATE(YEAR(' + ref + '),MONTH(' + ref + '),1),DATEVALUE(' + ref + '&"-01"))';
+}
 function ledgerMonth(ref) {
   return 'Ledger!$A:$A,">="&' + monthStart(ref) + ',Ledger!$A:$A,"<"&EDATE(' + monthStart(ref) + ',1)';
 }

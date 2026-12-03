@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- Fixed: picking a month in the Month view dropdown showed $0 everywhere. Google Sheets turns the picked month into a date, and Inari now reads either.
+
 ## 0.2.2
 
 - Claude can sort your new charges every morning on its own, even with your computer off: setup Part 2 helps you create a daily scheduled task in the Claude app. It sorts as best it can, learns each new merchant, and never changes a choice you made.

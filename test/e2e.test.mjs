@@ -107,7 +107,8 @@ test('full household flow', () => {
   I.rebuildViews();
   const pnl = sheet('P&L');
   assert.match(String(pnl.get(3, 4)), /^\d{4}-\d{2}$/);
-  assert.match(String(pnl.get(5, 4)), /^=SUMIFS\(Ledger!\$F:\$F,Ledger!\$A:\$A,">="&DATEVALUE\(D\$3&"-01"\)/);
+  assert.match(String(pnl.get(5, 4)), /^=SUMIFS\(Ledger!\$F:\$F,Ledger!\$A:\$A,">="&IF\(ISNUMBER\(D\$3\),DATE\(YEAR\(D\$3\),MONTH\(D\$3\),1\),DATEVALUE\(D\$3&"-01"\)\)/);
+  assert.match(String(sheet('Month view').get(4, 2)), /IF\(ISNUMBER\(\$B\$2\)/, 'the month picker works whether Sheets stores text or a date');
   assert.ok(pnl.getMaxColumns() >= 27 || I.viewMonths().length + 3 <= 26, 'P&L grid grows for 24 months');
   assert.match(String(sheet('Balance Sheet').get(3, 3)), /^\d{4}-\d{2}$/);
   assert.match(String(sheet('Month view').get(2, 2)), /^\d{4}-\d{2}$/);
