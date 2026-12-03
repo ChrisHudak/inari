@@ -1,7 +1,7 @@
 {
-  "version": "0.1.1",
-  "tag": "v0.1.1",
-  "notes": "- Setup now gives you the link to copy the Inari template sheet. No changes to how your sheet works.",
+  "version": "0.1.2",
+  "tag": "v0.1.2",
+  "notes": "- Your sheet's time zone (File > Settings) now sets both your transaction dates and when your emails go out. Setup asks for it.",
   "files": [
     "Alerts.js",
     "Config.js",

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Your sheet's time zone (File > Settings) now sets both your transaction dates and when your emails go out. Setup asks for it.
+
 ## 0.1.1
 
 - Setup now gives you the link to copy the Inari template sheet. No changes to how your sheet works.

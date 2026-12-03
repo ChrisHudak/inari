@@ -141,6 +141,7 @@ test('full household flow', () => {
   I.installTriggers();
   assert.deepEqual(F.triggers.map((t) => t.fn).sort(), ['dailyJob', 'monthlyJob', 'weeklyJob']);
   assert.equal(F.props.get('automation_owner'), 'me@example.com');
+  assert.ok(F.triggers.every((t) => t.tz === F.book.getSpreadsheetTimeZone()), 'schedules follow the sheet time zone');
   assert.ok(I.isAutomationOwner());
 
   // 10. Year close archives a full copy and trims old ledger rows.

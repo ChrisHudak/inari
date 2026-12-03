@@ -5,7 +5,7 @@ description: Walk a household through updating the Inari script inside their Goo
 
 # Updating Inari
 
-This plugin's release version: **0.1.1**. Updates to this plugin itself arrive automatically if the user turned on "Sync automatically" for the Inari marketplace. This skill covers the other half: the script inside their sheet, which only they can update, with one click.
+This plugin's release version: **0.1.2**. Updates to this plugin itself arrive automatically if the user turned on "Sync automatically" for the Inari marketplace. This skill covers the other half: the script inside their sheet, which only they can update, with one click.
 
 1. **Check versions:** read Settings `script_version`. If it equals the release version, say they're current and stop.
 2. **Say what's new** in plain English, from `references/CHANGELOG.md` (only the versions after theirs). Mention anything they'll notice, such as a new email section or a new tab.

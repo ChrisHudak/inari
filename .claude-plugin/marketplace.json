@@ -8,7 +8,7 @@
       "name": "inari",
       "source": "./plugins/inari",
       "description": "Household finance assistant built around your own Inari Google Sheet.",
-      "version": "0.1.1"
+      "version": "0.1.2"
     }
   ]
 }

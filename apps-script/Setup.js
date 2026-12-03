@@ -146,9 +146,12 @@ function installTriggers() {
   removeMyTriggers();
   PropertiesService.getScriptProperties().setProperty('automation_owner', me());
   var hour = Math.max(0, Math.min(23, Number(getSetting('weekly_report_hour')) || 15));
-  ScriptApp.newTrigger('dailyJob').timeBased().everyDays(1).atHour(6).create();
-  ScriptApp.newTrigger('weeklyJob').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(hour).create();
-  ScriptApp.newTrigger('monthlyJob').timeBased().onMonthDay(1).atHour(9).create();
+  // The sheet's time zone (File > Settings) is the household's clock for
+  // both transaction dates and these schedules.
+  var tz = sheetTz();
+  ScriptApp.newTrigger('dailyJob').timeBased().everyDays(1).atHour(6).inTimezone(tz).create();
+  ScriptApp.newTrigger('weeklyJob').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(hour).inTimezone(tz).create();
+  ScriptApp.newTrigger('monthlyJob').timeBased().onMonthDay(1).atHour(9).inTimezone(tz).create();
 }
 
 function menuInstallTriggers() {

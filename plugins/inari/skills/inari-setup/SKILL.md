@@ -29,6 +29,7 @@ Also check that the Google Drive connector is on (see the `inari` skill). Then s
 ## Step 2: Household
 
 Ask: who's in the household, and who handles which accounts? Any partner who will also use Inari?
+Ask what time zone they live in. Their copy starts in the template's zone, and Inari uses the sheet's time zone for every transaction date and for when emails go out. Have them open **File > Settings > Time zone** in the sheet, pick theirs, and save. Confirm it before moving on.
 Save to Profile (Section "Household"). Set Settings `household_name` ("The Smiths") and `report_recipients` (the emails that should get reports; ask, don't guess).
 
 ## Step 3: Housing

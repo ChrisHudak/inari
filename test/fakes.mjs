@@ -116,7 +116,7 @@ export function makeFakes({ http } = {}) {
       WeekDay: { SUNDAY: 'SUNDAY' },
       newTrigger: (fn) => {
         const t = { fn, getHandlerFunction: () => fn };
-        const b = new Proxy({}, { get: (_, k) => (k === 'create' ? () => (triggers.push(t), t) : () => b) });
+        const b = new Proxy({}, { get: (_, k) => (k === 'create' ? () => (triggers.push(t), t) : k === 'inTimezone' ? (z) => ((t.tz = z), b) : () => b) });
         return b;
       },
     },
