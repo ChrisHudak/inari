@@ -68,10 +68,24 @@ Save the answers to Profile or Notes.
 - Style: how hands-on Inari should be, how often to check in, and how to deliver bad news. Save to Profile (Section "Style").
 - Alerts: confirm `low_balance_threshold` and `large_charge_threshold` in Settings.
 
+## Step 8: Daily sorting while you're away
+
+New merchants show up every week. Offer to have Claude sort them every morning, even with their computer off:
+
+1. Explain in one line: "Every morning after your bank sync, Claude sorts any new charges and learns each new merchant. Sunday's email shows what it decided, and you just tell me if something's wrong."
+2. If they want it, help them make a **scheduled task** in the Claude app (Scheduled in the sidebar, then New task). If you can create scheduled tasks yourself in this app, offer to do it for them; otherwise walk them through it:
+   - **Name:** Inari daily sort
+   - **Instructions:** `Inari scheduled sort: sort my new Inari charges in unattended mode. My Inari sheet: <their sheet's link>`
+   - **When:** every day at 7:00 AM (their sheet syncs the bank at 6).
+   - It must run in the cloud (the default on Pro, Max and Ultra plans), so it works with the computer off.
+3. Scheduled runs can't click "Allow". When the app asks about Google Sheets tools for the task, they choose to always allow them. On a work account whose organization requires approval for every change, an admin has to relax that (Organization settings > Capabilities > Tool approvals) or the task will stop at the first change.
+4. Suggest they click **Run now** once and check the Notes tab for the "Scheduled sort: …" line, so they know it works.
+5. Save to Profile (Section "Sorting"): "Daily scheduled sort: on (7:00 AM)" or "off".
+
 ## Close
 
 - Set Settings `setup_stage` = `Done`.
-- Summarize in 5 lines or fewer: net worth today (assets minus debts from Accounts), monthly money left over, goals in priority order, and the first weekly email date (Sunday afternoon).
+- Summarize in 5 lines or fewer: net worth today (assets minus debts from Accounts), monthly money left over, goals in priority order, whether daily sorting is on, and the first weekly email date (Sunday afternoon).
 - Add a Note: "Part 2 done", with the key decisions.
 - List any open questions saved to Notes.
 - Remind them once: Inari helps with budgeting and planning and isn't a licensed financial advisor.

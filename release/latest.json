@@ -1,8 +1,8 @@
 {
-  "version": "0.2.1",
-  "tag": "v0.2.1",
-  "notes": "- Setup opens with a welcome: \"This is your first step to creating abundance.\"\n- Setup asks one question at a time, using Claude's question box with suggested answers where your Claude app has one.\n- Claude doesn't use what it knows from your other conversations until you've said yes to that.\n- A brand-new sheet's first note now says \"Installed Inari\", and the setup guide is clearer about where to add the plugin.",
+  "version": "0.2.2",
+  "tag": "v0.2.2",
+  "notes": "- Claude can sort your new charges every morning on its own, even with your computer off: setup Part 2 helps you create a daily scheduled task in the Claude app. It sorts as best it can, learns each new merchant, and never changes a choice you made.\n- Sunday's email has a \"Sorted for you this week\" section. If something's wrong, tell Claude (\"Inari, Chewy should be Pets\") and it fixes the rule and every charge it sorted.",
   "bundle": "release/core.js",
-  "sha256": "0d5dd79a6be8c5a900384fbdc278ee8e3572e5f12457467d2b6220db09f3c806",
+  "sha256": "27fe7905583b5ac04f2bb68df65cd9a08e9a87d06ace9ccb6f2217f9dee2189d",
   "minShell": 1
 }

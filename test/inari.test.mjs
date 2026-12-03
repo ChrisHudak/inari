@@ -211,6 +211,25 @@ test('computeWeekly: headline, unsorted count, coming up and cash after', () => 
   assert.equal(w.needs.pending, 1);
   assert.ok(w.needs.unsorted >= 1);
   assert.ok(I.renderWeekly(w).includes('Coming up'));
+  assert.ok(!I.renderWeekly(w).includes('Sorted for you'), 'no section without auto-sorted rules');
+});
+
+test('computeWeekly: lists merchants the scheduled sort decided this week', () => {
+  const I = load();
+  const ledger = ledgerFixture().concat([
+    { Date: '2026-12-02', Month: '2026-12', Amount: -30, Merchant: 'CHEWY.COM', Group: 'Personal and shopping', Category: 'Pets', Type: 'Expense' },
+    { Date: '2026-11-02', Month: '2026-11', Amount: -30, Merchant: 'Chewy.com', Group: 'Personal and shopping', Category: 'Pets', Type: 'Expense' },
+  ]);
+  const rules = [
+    { Match: 'chewy', Category: 'Pets', 'Added by': 'Claude (auto)', Added: '2026-12-02' },
+    { Match: 'old auto', Category: 'Pets', 'Added by': 'Claude (auto)', Added: '2026-11-01' },
+    { Match: 'by hand', Category: 'Pets', 'Added by': 'Sam', Added: '2026-12-02' },
+  ];
+  const w = plain(I.computeWeekly({ ledger, rules, categories: [], accounts: [], bills: [], today: '2026-12-03', largeChargeThreshold: 0 }));
+  assert.deepEqual(w.autoSorted, [{ match: 'chewy', category: 'Pets', rows: 2 }]);
+  const html = I.renderWeekly(w);
+  assert.ok(html.includes('Sorted for you this week'));
+  assert.ok(html.includes('Inari, chewy should be Groceries'));
 });
 
 test('computeYear: tax list and totals', () => {

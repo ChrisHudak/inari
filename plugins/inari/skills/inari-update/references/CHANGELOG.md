@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- Claude can sort your new charges every morning on its own, even with your computer off: setup Part 2 helps you create a daily scheduled task in the Claude app. It sorts as best it can, learns each new merchant, and never changes a choice you made.
+- Sunday's email has a "Sorted for you this week" section. If something's wrong, tell Claude ("Inari, Chewy should be Pets") and it fixes the rule and every charge it sorted.
+
 ## 0.2.1
 
 - Setup opens with a welcome: "This is your first step to creating abundance."

@@ -1,6 +1,6 @@
 {
   "name": "inari",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Inari: a household finance kit. Google Sheet + Apps Script does the daily work; a Claude plugin does setup and judgment.",
   "type": "module",

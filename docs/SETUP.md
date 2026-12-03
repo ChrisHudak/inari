@@ -23,6 +23,8 @@ Inari is a household finance assistant. Your bank feed, ledger and reports live 
 2. Install **inari**.
 3. Turn on **Sync automatically** for the marketplace, so you get improvements without doing anything.
 
+After Part 2, Claude can set up a daily scheduled task that sorts new charges every morning, even with your computer off. Scheduled tasks need a paid plan, and you'll let that task use Google Sheets without asking each time.
+
 Claude asks before it changes your sheet. When it asks to use Google Sheets, you can allow it for the chat. (On some work accounts the organization requires approving every change; that just means more clicks.)
 
 ## 3. Start

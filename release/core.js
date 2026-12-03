@@ -95,7 +95,7 @@ function sendAlerts(alerts) {
 // Inari: household finance kit. Shared constants and the sheet layout.
 // Every file in this folder shares one global scope in Apps Script.
 
-var INARI_VERSION = '0.2.1';
+var INARI_VERSION = '0.2.2';
 
 var TABS = {
   ledger: 'Ledger',
@@ -450,7 +450,23 @@ function computeWeekly(d) {
     today: today, month: month, headline: headline, weekSpend: weekSpend, mtdSpend: mtdSpend, totalPlan: totalPlan,
     top: top, coming: coming, cash: round2(cash), cashAfter: round2(cash - dueTotal),
     needs: { unsorted: unsorted, pending: pending, large: large },
+    autoSorted: autoSortedThisWeek(d.rules || [], d.ledger, today),
   };
+}
+
+// Merchants Claude's scheduled sort decided this week (Rules added by
+// "Claude (auto)"), with how many Ledger rows each covers, so the household
+// can spot a wrong call and correct it.
+var AUTO_SORTER = 'Claude (auto)';
+function autoSortedThisWeek(rules, ledger, today) {
+  var from = addDays(today, -6);
+  return rules.filter(function (r) {
+    return r['Added by'] === AUTO_SORTER && r.Added >= from && r.Added <= today && r.Match;
+  }).map(function (r) {
+    var m = String(r.Match).toLowerCase();
+    var rows = ledger.filter(function (x) { return String(x.Merchant).toLowerCase().indexOf(m) !== -1; }).length;
+    return { match: String(r.Match), category: r.Category || r.Type || '', rows: rows };
+  }).sort(function (a, b) { return b.rows - a.rows; });
 }
 
 function computeMonthly(d) {
@@ -573,8 +589,15 @@ function renderWeekly(w) {
   body += w.coming.length ? htmlTable(['Due', 'What', 'Amount'], w.coming.map(function (c) { return [c.due.slice(5), c.what, c.amount ? money(c.amount) : '?']; }), 2)
     : '<p>Nothing scheduled. Add bills on the Bills tab to see them here.</p>';
   body += '<p>Checking and savings: <b>' + money(w.cash) + '</b> now, about <b>' + money(w.cashAfter) + '</b> after these.</p>';
+  if (w.autoSorted && w.autoSorted.length) {
+    var shown = w.autoSorted.slice(0, 15);
+    body += '<h2 style="' + CSS.h2 + '">Sorted for you this week</h2>' +
+      htmlTable(['Merchant', 'Category', 'Charges'], shown.map(function (a) { return [a.match, a.category, String(a.rows)]; }), 2);
+    if (w.autoSorted.length > shown.length) body += '<p style="' + CSS.muted + '">And ' + (w.autoSorted.length - shown.length) + ' more on the Rules tab.</p>';
+    body += '<p style="' + CSS.muted + '">Anything wrong? Tell Claude, for example "Inari, ' + escapeHtml(shown[0].match) + ' should be Groceries", and it fixes the rule and every charge it sorted.</p>';
+  }
   var needs = [];
-  if (w.needs.unsorted) needs.push(w.needs.unsorted + (w.needs.unsorted === 1 ? ' transaction needs' : ' transactions need') + ' a category. Ask Inari in Claude to "sort my new charges".');
+  if (w.needs.unsorted) needs.push(w.needs.unsorted + (w.needs.unsorted === 1 ? ' transaction needs' : ' transactions need') + ' a category that Claude couldn\'t work out. Ask Inari in Claude to "sort my new charges".');
   if (w.needs.pending) needs.push(w.needs.pending + (w.needs.pending === 1 ? ' new bank account is' : ' new bank accounts are') + ' waiting on the Accounts tab.');
   w.needs.large.forEach(function (r) { needs.push('Large charge: ' + money(-r.Amount) + ' at ' + r.Merchant + ' on ' + r.Date.slice(5) + '.'); });
   if (needs.length) body += '<h2 style="' + CSS.h2 + '">Needs you</h2><ul>' + needs.map(function (n) { return '<li>' + escapeHtml(n) + '</li>'; }).join('') + '</ul>';
@@ -632,6 +655,7 @@ function loadReportData() {
   return {
     ledger: readTable(TABS.ledger), categories: readTable(TABS.categories), accounts: readTable(TABS.accounts),
     bills: readTable(TABS.bills), balances: readTable(TABS.balances), goals: readTable(TABS.goals),
+    rules: readTable(TABS.rules),
   };
 }
 
@@ -1749,6 +1773,7 @@ var MENU_HANDLERS = {
   afterUpdate: afterUpdate,
   alertUi: alertUi,
   appendObjects: appendObjects,
+  autoSortedThisWeek: autoSortedThisWeek,
   automationOwner: automationOwner,
   b64decode: b64decode,
   b64encode: b64encode,

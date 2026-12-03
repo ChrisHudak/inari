@@ -45,7 +45,7 @@ The script rebuilds these. If they look wrong, the fix is in the data tabs; the 
 
 **Categories**: `Group | Category | Monthly plan | Tax | Notes`. The 12 groups are fixed: Income, Housing, Utilities and phone, Transportation, Food, Health, Insurance, Kids and family, Personal and shopping, Fun and travel, Giving, Debt costs. You may add, rename or remove categories under a group, except rows with `Tax` = Yes (Medical, Childcare, Charitable, Mortgage interest), which the year-end tax list depends on. Keep about 3–5 categories per group.
 
-**Rules**: `Match | Group | Category | Type | Added by | Added`. `Match` is text found anywhere in the merchant or description, not case-sensitive. The longest match wins. A rule applies to new transactions only; when you add one, also fill in the existing uncategorized rows it matches.
+**Rules**: `Match | Group | Category | Type | Added by | Added`. `Match` is text found anywhere in the merchant or description, not case-sensitive. The longest match wins. A rule applies to new transactions only; when you add one, also fill in the existing uncategorized rows it matches. `Added by` says who decided: a person's first name, `Claude` (in a chat), or `Claude (auto)` (the daily scheduled sort). Scheduled runs only ever change `Claude (auto)` rules; anything else is the household's decision.
 
 **Bills**: `Bill | Amount | Frequency | Due day | Next due | Account | Notes`. Fixed bills that aren't a debt account: rent, insurance, utilities, subscriptions worth tracking. `Frequency` is Monthly (uses `Due day`), Quarterly or Yearly (uses `Next due`). Feeds the weekly "coming up" list and low-balance alerts.
 
