@@ -1,12 +1,10 @@
 // End to end against the fake Google services: setup -> connect -> review
-// accounts -> backfill -> reports -> automation -> year close -> update.
+// accounts -> backfill -> reports -> automation -> year close -> post-update
+// check. The shell (download, fingerprint, rollback) is in shell.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './harness.mjs';
 import { makeFakes } from './fakes.mjs';
-import { readFileSync } from 'node:fs';
-
-const manifest = JSON.parse(readFileSync(new URL('../apps-script/appsscript.json', import.meta.url), 'utf8'));
 
 const DAY = 86400;
 const now = Math.floor(Date.now() / 1000);
@@ -37,28 +35,18 @@ function feed() {
 }
 
 function setup() {
-  const calls = { put: [] };
-  const release = { scopes: manifest.oauthScopes };
   const F = makeFakes({
     http: (url, opts) => {
       if (url.startsWith('https://bridge.example/simplefin/accounts')) return { status: 200, text: JSON.stringify(feed()) };
-      if (url.endsWith('/main/release/latest.json')) return { status: 200, text: JSON.stringify({ version: '9.9.9', tag: 'v9.9.9', notes: 'Test release', files: ['Config.js', 'appsscript.json'] }) };
-      if (url.endsWith('/v9.9.9/apps-script/appsscript.json')) return { status: 200, text: JSON.stringify({ ...manifest, oauthScopes: release.scopes }) };
-      if (url.includes('/v9.9.9/apps-script/')) return { status: 200, text: '// new ' + url.split('/').pop() };
-      if (url.includes('script.googleapis.com')) {
-        if (opts.method === 'get') return { status: 200, text: JSON.stringify({ files: [{ name: 'Config', type: 'SERVER_JS', source: 'var INARI_VERSION = "0.1.0";' }, { name: 'appsscript', type: 'JSON', source: JSON.stringify({ ...manifest, timeZone: 'America/Chicago' }) }] }) };
-        calls.put.push(JSON.parse(opts.payload));
-        return { status: 200, text: '{}' };
-      }
       return { status: 404, text: 'not found: ' + url };
     },
   });
   const I = load(F.globals);
-  return { I, F, calls, release };
+  return { I, F };
 }
 
 test('full household flow', () => {
-  const { I, F, calls, release } = setup();
+  const { I, F } = setup();
   const sheet = (n) => F.book.getSheetByName(n);
 
   // 1. Setup builds every tab, seeds categories and settings.
@@ -155,33 +143,22 @@ test('full household flow', () => {
   assert.ok(!F.created[0].getSheetByName('Hoja 1'), 'placeholder tab removed whatever its name');
   assert.match(String(F.created[0].getSheetByName('P&L').get(3, 4)), /^\d{4}-\d{2}$/);
 
-  // 11. Update: backup, install, post-update check.
-  const u = I.runUpdate();
-  assert.equal(u.version, '9.9.9');
-  assert.equal(calls.put.length, 1);
-  assert.deepEqual(calls.put[0].files.map((f) => [f.name, f.type]), [['Config', 'SERVER_JS'], ['appsscript', 'JSON']]);
-  assert.equal(JSON.parse(calls.put[0].files[1].source).timeZone, 'America/Chicago', "household's time zone is kept");
-  assert.ok(sheet('_inari_backup').hidden);
-  assert.ok(F.triggers.some((t) => t.fn === 'postUpdateCheck'));
-  I.postUpdateCheck();
-  assert.ok(!F.triggers.some((t) => t.fn === 'postUpdateCheck'));
-  assert.ok(I.readTable('Notes').some((n) => /Updated Inari/.test(n.Note)));
+  // 11. The check a new release runs right after the shell installs it.
+  const chk = I.afterUpdate('0.0.9');
+  assert.equal(chk.version, I.INARI_VERSION);
+  assert.equal(I.getSetting('script_version'), I.INARI_VERSION);
+  assert.ok(I.readTable('Notes').some((n) => /Updated Inari from 0\.0\.9/.test(n.Note)));
+  assert.deepEqual(F.triggers.map((t) => t.fn).sort(), ['dailyJob', 'monthlyJob', 'weeklyJob'], 'owner keeps exactly one set of schedules');
 
-  // 12. A failing self-check restores the backup.
+  // 12. A failing test sync makes the check throw, so the shell rolls back.
   F.props.set('simplefin_access_url', 'not-a-url');
-  I.postUpdateCheck();
-  assert.equal(calls.put.length, 2);
-  assert.equal(calls.put[1].files[0].source, 'var INARI_VERSION = "0.1.0";');
-  assert.ok(I.readTable('Notes').some((n) => /failed its self-check/.test(n.Note)));
+  assert.throws(() => I.afterUpdate('0.0.9'));
 
-  // 13. A release that needs a new permission waits for the menu, not a trigger.
-  F.props.set('simplefin_access_url', 'https://u:p@bridge.example/simplefin');
-  release.scopes = manifest.oauthScopes.concat(['https://www.googleapis.com/auth/drive.file']);
-  const before = F.triggers.length;
-  const u2 = I.runUpdate();
-  assert.ok(u2.needsAuth);
-  assert.equal(F.triggers.length, before, 'no post-update trigger when consent is needed');
-  assert.equal(F.props.get('update_pending'), 'yes');
+  // 13. Menu items route through the shell's fixed slots.
+  I.onOpen();
+  const items = F.menus.at(-1).items.filter(Boolean);
+  assert.ok(items.every(([, fn]) => /^inariMenu\d+$|^shellMenu/.test(fn)));
+  assert.ok(items.some(([, fn]) => fn === 'shellMenuUpdate'));
 });
 
 function plainTabs(I) {

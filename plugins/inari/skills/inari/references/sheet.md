@@ -68,6 +68,6 @@ The script rebuilds these. If they look wrong, the fix is in the data tabs; the 
 - **Turn on automation**: daily sync at 6am, weekly email Sunday afternoon, monthly email on the 1st. One person per household does this once.
 - **Refresh P&L, Balance Sheet, Month view**: after category or account changes.
 - **Email me the weekly / monthly report now**.
-- **Check for updates / Update Inari…**
+- **Check for updates / Update Inari…**: downloads a newer Inari release into the hidden `_inari_code` tab. Never edit or delete that tab; Inari refuses to run code that doesn't match its fingerprint.
 - **Repair sheet**: re-creates anything missing without touching data.
 - **Close a year (archive)…**: in January, copies the sheet to an archive and trims old Ledger rows.

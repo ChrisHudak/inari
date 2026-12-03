@@ -1,22 +1,43 @@
 // Menu, first-time setup and repair, bank connection, automation triggers.
 
+// The Inari menu. The sheet's shell owns the handler names Google calls:
+// item i runs shell function inariMenu<i>, which comes back to runMenu(i).
+// Names starting with "shell" are the shell's own (updates), called directly.
+var MENU = [
+  ['Connect bank (SimpleFIN)…', 'menuConnectBank'],
+  ['Sync now', 'menuSyncNow'],
+  ['Turn on automation', 'menuInstallTriggers'],
+  ['Turn off automation', 'menuRemoveTriggers'],
+  null,
+  ['Refresh P&L, Balance Sheet, Month view', 'menuRefreshViews'],
+  ['Email me the weekly report now', 'menuSendWeekly'],
+  ['Email me the monthly report now', 'menuSendMonthly'],
+  null,
+  ['Check for updates', 'shellMenuCheck'],
+  ['Update Inari…', 'shellMenuUpdate'],
+  ['Repair sheet', 'menuRepair'],
+  ['Close a year (archive)…', 'menuCloseYear'],
+];
+var MENU_SLOTS = 20; // the shell defines inariMenu0 .. inariMenu19
+
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Inari')
-    .addItem('Connect bank (SimpleFIN)…', 'menuConnectBank')
-    .addItem('Sync now', 'menuSyncNow')
-    .addItem('Turn on automation', 'menuInstallTriggers')
-    .addItem('Turn off automation', 'menuRemoveTriggers')
-    .addSeparator()
-    .addItem('Refresh P&L, Balance Sheet, Month view', 'menuRefreshViews')
-    .addItem('Email me the weekly report now', 'menuSendWeekly')
-    .addItem('Email me the monthly report now', 'menuSendMonthly')
-    .addSeparator()
-    .addItem('Check for updates', 'menuCheckUpdate')
-    .addItem('Update Inari…', 'menuRunUpdate')
-    .addItem('Finish update', 'menuFinishUpdate')
-    .addItem('Repair sheet', 'menuRepair')
-    .addItem('Close a year (archive)…', 'menuCloseYear')
-    .addToUi();
+  var m = SpreadsheetApp.getUi().createMenu('Inari');
+  MENU.forEach(function (item, i) {
+    if (!item) return m.addSeparator();
+    if (/^shell/.test(item[1])) return m.addItem(item[0], item[1]);
+    if (i >= MENU_SLOTS) throw new Error('Menu has more items than the shell has slots.');
+    m.addItem(item[0], 'inariMenu' + i);
+  });
+  m.addToUi();
+}
+
+// Called by the shell. MENU_HANDLERS is filled in by the bundle footer, or
+// falls back to globals when the files are loaded side by side (tests).
+function runMenu(i) {
+  var item = MENU[i];
+  if (!item || /^shell/.test(item[1])) throw new Error('This menu item changed. Reload the sheet and try again.');
+  var fn = (typeof MENU_HANDLERS !== 'undefined' && MENU_HANDLERS[item[1]]) || this[item[1]];
+  return fn();
 }
 
 function alertUi(msg) {

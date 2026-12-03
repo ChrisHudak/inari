@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Updates now take one click and a few seconds, with nothing to switch on in Google first. If a new version fails its own check, Inari switches back to the one you had.
+- The Inari code now lives in a hidden tab of your sheet and is checked before every run. Don't edit or delete the `_inari_code` tab.
+- One-time step for sheets made before 0.2.0: replace the sheet's script with the new shell. Claude walks you through it.
+
 ## 0.1.2
 
 - Your sheet's time zone (File > Settings) now sets both your transaction dates and when your emails go out. Setup asks for it.

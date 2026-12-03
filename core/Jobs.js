@@ -75,7 +75,7 @@ function closeYear(keepFrom) {
   var placeholder = archive.getSheets()[0]; // its name depends on the locale
   var views = [TABS.monthView, TABS.pnl, TABS.balanceSheet];
   book.getSheets().forEach(function (sh) {
-    if (sh.getName() === BACKUP_TAB) return;
+    if (/^_inari/.test(sh.getName())) return; // the shell's hidden code tabs
     var copy = sh.copyTo(archive).setName(sh.getName());
     // Formulas copied into another file before their source tabs exist break,
     // so the archive keeps the views as plain values.

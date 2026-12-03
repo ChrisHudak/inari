@@ -90,6 +90,8 @@ export function makeFakes({ http } = {}) {
   const props = new Map();
   const mail = [];
   const triggers = [];
+  const menus = [];
+  const alerts = [];
   const store = {
     getProperty: (k) => (props.has(k) ? props.get(k) : null),
     setProperty: (k, v) => props.set(k, String(v)),
@@ -101,7 +103,20 @@ export function makeFakes({ http } = {}) {
       create: (n) => { const b = new Book(n, 'Hoja 1'); created.push(b); return b; },
       newDataValidation: chain,
       newConditionalFormatRule: chain,
-      getUi: () => ({ alert: () => {}, ButtonSet: {}, Button: {} }),
+      getUi: () => ({
+        alert: (...a) => { alerts.push(a); return 'YES'; },
+        ButtonSet: { OK: 'OK', YES_NO: 'YES_NO' },
+        Button: { YES: 'YES' },
+        createMenu: (name) => {
+          const menu = { name, items: [] };
+          const b = {
+            addItem: (label, fn) => (menu.items.push([label, fn]), b),
+            addSeparator: () => (menu.items.push(null), b),
+            addToUi: () => { menus.push(menu); },
+          };
+          return b;
+        },
+      }),
     },
     Session: { getScriptTimeZone: () => 'UTC', getEffectiveUser: () => ({ getEmail: () => 'me@example.com' }) },
     PropertiesService: { getScriptProperties: () => store },
@@ -122,5 +137,5 @@ export function makeFakes({ http } = {}) {
     },
     INARI_HTTP_OVERRIDE: (url, opts) => http(url, opts),
   };
-  return { globals, book, created, props, mail, triggers };
+  return { globals, book, created, props, mail, triggers, menus, alerts };
 }

@@ -53,4 +53,4 @@ Each of you uses your own Claude with the plugin, pointed at the same sheet. Sha
 
 ## Updates
 
-The Claude side updates itself. When the sheet's script has an update, Claude tells you, and you click **Inari > Update Inari…** in the sheet. The first time, Google needs one setting switched on; Claude gives you the link.
+The Claude side updates itself. When the sheet has an update, Claude tells you, and you click **Inari > Update Inari…** in the sheet. It takes a few seconds, and if the new version fails its own check, Inari switches back by itself.

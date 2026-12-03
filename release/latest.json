@@ -1,21 +1,8 @@
 {
-  "version": "0.1.2",
-  "tag": "v0.1.2",
-  "notes": "- Your sheet's time zone (File > Settings) now sets both your transaction dates and when your emails go out. Setup asks for it.",
-  "files": [
-    "Alerts.js",
-    "Config.js",
-    "Goals.js",
-    "Jobs.js",
-    "Reports.js",
-    "Rules.js",
-    "Setup.js",
-    "SimpleFin.js",
-    "Store.js",
-    "Sync.js",
-    "Updater.js",
-    "Util.js",
-    "Views.js",
-    "appsscript.json"
-  ]
+  "version": "0.2.0",
+  "tag": "v0.2.0",
+  "notes": "- Updates now take one click and a few seconds, with nothing to switch on in Google first. If a new version fails its own check, Inari switches back to the one you had.\n- The Inari code now lives in a hidden tab of your sheet and is checked before every run. Don't edit or delete the `_inari_code` tab.\n- One-time step for sheets made before 0.2.0: replace the sheet's script with the new shell. Claude walks you through it.",
+  "bundle": "release/core.js",
+  "sha256": "2b9a0f4ca8ce576d0265f14fe4023a27e8d9d2893701f730806777daa749f42a",
+  "minShell": 1
 }
