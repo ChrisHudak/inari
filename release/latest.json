@@ -1,8 +1,8 @@
 {
-  "version": "0.2.0",
-  "tag": "v0.2.0",
-  "notes": "- Updates now take one click and a few seconds, with nothing to switch on in Google first. If a new version fails its own check, Inari switches back to the one you had.\n- The Inari code now lives in a hidden tab of your sheet and is checked before every run. Don't edit or delete the `_inari_code` tab.\n- One-time step for sheets made before 0.2.0: replace the sheet's script with the new shell. Claude walks you through it.",
+  "version": "0.2.1",
+  "tag": "v0.2.1",
+  "notes": "- Setup opens with a welcome: \"This is your first step to creating abundance.\"\n- Setup asks one question at a time, using Claude's question box with suggested answers where your Claude app has one.\n- Claude doesn't use what it knows from your other conversations until you've said yes to that.\n- A brand-new sheet's first note now says \"Installed Inari\", and the setup guide is clearer about where to add the plugin.",
   "bundle": "release/core.js",
-  "sha256": "2b9a0f4ca8ce576d0265f14fe4023a27e8d9d2893701f730806777daa749f42a",
+  "sha256": "0d5dd79a6be8c5a900384fbdc278ee8e3572e5f12457467d2b6220db09f3c806",
   "minShell": 1
 }

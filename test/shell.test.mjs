@@ -57,6 +57,8 @@ test('shell: install, run, update, refuse bad downloads, roll back', () => {
   assert.ok(F.book.getSheetByName('_inari_code').hidden);
   assert.deepEqual(slot(F, 'current'), { version: '1.0.0', sha: rel.sha256 });
   assert.ok(F.book.getSheetByName('Ledger'), 'tabs built by the installed code');
+  fresh();
+  assert.ok(S.inari_().readTable('Notes').some((n) => /^Installed Inari 1\.0\.0\./.test(n.Note)), 'a first install says installed, not updated');
 
   // A new run loads from the tab and gets the full menu; items dispatch through slots.
   fresh();

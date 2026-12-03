@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- Setup opens with a welcome: "This is your first step to creating abundance."
+- Setup asks one question at a time, using Claude's question box with suggested answers where your Claude app has one.
+- Claude doesn't use what it knows from your other conversations until you've said yes to that.
+- A brand-new sheet's first note now says "Installed Inari", and the setup guide is clearer about where to add the plugin.
+
 ## 0.2.0
 
 - Updates now take one click and a few seconds, with nothing to switch on in Google first. If a new version fails its own check, Inari switches back to the one you had.

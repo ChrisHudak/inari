@@ -95,7 +95,7 @@ function sendAlerts(alerts) {
 // Inari: household finance kit. Shared constants and the sheet layout.
 // Every file in this folder shares one global scope in Apps Script.
 
-var INARI_VERSION = '0.2.0';
+var INARI_VERSION = '0.2.1';
 
 var TABS = {
   ledger: 'Ledger',
@@ -1383,7 +1383,8 @@ function afterUpdate(fromVersion) {
   var r = sfinAccessUrl() ? runSync() : { summary: 'no bank connection yet' };
   if (r && r.ok === false && r.error) throw new Error('test sync failed: ' + r.error);
   setSetting('script_version', INARI_VERSION);
-  addNote('Updated Inari from ' + (fromVersion || '?') + ' to ' + INARI_VERSION + '. Test sync: ' + (r.summary || r.skipped || 'ok'), 'update');
+  addNote((fromVersion ? 'Updated Inari from ' + fromVersion + ' to ' + INARI_VERSION : 'Installed Inari ' + INARI_VERSION) +
+    '. Test sync: ' + (r.summary || r.skipped || 'ok'), 'update');
   return { version: INARI_VERSION, sync: r.summary || r.skipped || 'ok' };
 }
 

@@ -7,6 +7,7 @@ function afterUpdate(fromVersion) {
   var r = sfinAccessUrl() ? runSync() : { summary: 'no bank connection yet' };
   if (r && r.ok === false && r.error) throw new Error('test sync failed: ' + r.error);
   setSetting('script_version', INARI_VERSION);
-  addNote('Updated Inari from ' + (fromVersion || '?') + ' to ' + INARI_VERSION + '. Test sync: ' + (r.summary || r.skipped || 'ok'), 'update');
+  addNote((fromVersion ? 'Updated Inari from ' + fromVersion + ' to ' + INARI_VERSION : 'Installed Inari ' + INARI_VERSION) +
+    '. Test sync: ' + (r.summary || r.skipped || 'ok'), 'update');
   return { version: INARI_VERSION, sync: r.summary || r.skipped || 'ok' };
 }

@@ -14,18 +14,20 @@ Inari is a household finance assistant. Your bank feed, ledger and reports live 
 
 ## 1. Turn two things on in Claude
 
-1. **Settings > Capabilities:** turn on **Code execution and file creation**. Inari's skills need it.
+1. **Skills must be allowed.** On personal plans this is in **Settings > Capabilities** (the switch for code execution, or creating and editing files; the name has changed over time). On a work or school account, your organization's admin controls it. If Claude later says it can't use skills, this is the setting.
 2. **Settings > Connectors:** connect **Google Drive**, so Claude can read and write your Inari sheet.
 
 ## 2. Add the Inari plugin
 
-1. In Claude, open **Customize > Plugins** and add a marketplace from GitHub: `ChrisHudak/inari`.
+1. In Claude's regular chat (not inside a project or the Code tab), open **Customize > Plugins**, click **Add**, and add a marketplace from GitHub: `ChrisHudak/inari`.
 2. Install **inari**.
 3. Turn on **Sync automatically** for the marketplace, so you get improvements without doing anything.
 
+Claude asks before it changes your sheet. When it asks to use Google Sheets, you can allow it for the chat. (On some work accounts the organization requires approving every change; that just means more clicks.)
+
 ## 3. Start
 
-Open a new chat and say: **"Set up Inari."** Claude walks you through everything else:
+Open a new chat (not a project) and say: **"Set up my Inari sheet."** Claude asks one question at a time. Claude walks you through everything else:
 
 - **Copying the Inari sheet into your Google Drive.** Google shows a "hasn't verified this app" warning when you first authorize it. That's normal for a personal script running in your own account: click Advanced, then Go to Inari.
 - **A short interview:** your household, home, accounts and debts.
