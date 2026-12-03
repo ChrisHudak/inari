@@ -20,7 +20,7 @@ Also check that the Google Drive connector is on (see the `inari` skill). Then s
 
 ## Step 1: Make their sheet
 
-1. Send them to the template's copy link: **TEMPLATE_COPY_LINK**. They click **Make a copy**, keeping "Inari" in the name ("Inari – The Smiths").
+1. Send them to the template's copy link: https://docs.google.com/spreadsheets/d/1XWhp7Cuz4tngIHRdejiFc4MYwe00Iw8czpLqCPfkT50/copy. They click **Make a copy**, keeping "Inari" in the name ("Inari – The Smiths").
 2. In their copy, they wait for the **Inari** menu to appear (reload if needed), then click **Inari > Repair sheet**. Google asks them to authorize the script.
    - Google shows "Google hasn't verified this app." Explain before they see it: this is the Inari script inside their own copy, running in their own account. The warning appears for any personal script. They click **Advanced > Go to Inari (unsafe)**, then **Allow**.
    - Permissions it asks for: edit this spreadsheet, send email as them (for their reports), connect to outside services (SimpleFIN and update downloads), run on a schedule, and manage its own script (for updates).

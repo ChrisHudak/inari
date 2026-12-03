@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Setup now gives you the link to copy the Inari template sheet. No changes to how your sheet works.
+
 ## 0.1.0
 
 First release.

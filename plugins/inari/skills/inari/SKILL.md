@@ -24,7 +24,7 @@ Read `references/sheet.md` before reading or writing the sheet. Read `references
 1. Use the Google Drive connector to search for a spreadsheet whose name contains "Inari". If there are several, ask which one. Remember its ID for the conversation.
 2. If Google Drive or Sheets tools are not available, tell the user to turn on the Google Drive connector (Settings > Connectors) and stop.
 3. Read the **Settings** tab first: `setup_stage` tells you where they are. If it is "Not started" or "Part 1", offer `inari-setup`. If "Part 2 ready", offer `inari-part2`.
-4. Compare Settings `script_version` with this plugin's release version (`0.1.0`). If the sheet is older, mention that an update is ready (see `inari-update`), once per conversation.
+4. Compare Settings `script_version` with this plugin's release version (`0.1.1`). If the sheet is older, mention that an update is ready (see `inari-update`), once per conversation.
 
 ## Rules for every Inari task
 
